@@ -108,9 +108,9 @@ test.describe("signed in", () => {
     requireEnv();
     diagnostics = [];
   });
-  test.afterEach((_, testInfo) => {
+  test.afterEach(({ browserName }, testInfo) => {
     if (testInfo.status !== testInfo.expectedStatus && diagnostics.length)
-      process.stdout.write(`Browser diagnostics for "${testInfo.title}":\n${diagnostics.map((d) => `  ${d}`).join("\n")}\n`);
+      process.stdout.write(`Browser (${browserName}) diagnostics for "${testInfo.title}":\n${diagnostics.map((d) => `  ${d}`).join("\n")}\n`);
     expect(errors, "5xx responses").toEqual([]);
   });
 
