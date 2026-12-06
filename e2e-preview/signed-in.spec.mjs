@@ -89,14 +89,28 @@ test.describe("signed in", () => {
   let page;
   let errors;
 
+  let diagnostics = [];
+
   test.beforeAll(async ({ browser }) => {
     context = await browser.newContext();
     page = await context.newPage();
     errors = watchServerErrors(page);
+    // Printed only when a check fails. URLs drop their query strings, which can carry keys.
+    page.on("console", (m) => {
+      if (m.type() === "error" || m.type() === "warning") diagnostics.push(`console.${m.type()}: ${m.text().slice(0, 400)}`);
+    });
+    page.on("response", (res) => {
+      if (res.status() >= 400 && /googleapis\.com|recaptcha/.test(res.url())) diagnostics.push(`HTTP ${res.status()} ${res.url().split("?")[0]}`);
+    });
   });
   test.afterAll(async () => context?.close());
-  test.beforeEach(() => requireEnv());
-  test.afterEach(() => {
+  test.beforeEach(() => {
+    requireEnv();
+    diagnostics = [];
+  });
+  test.afterEach((_, testInfo) => {
+    if (testInfo.status !== testInfo.expectedStatus && diagnostics.length)
+      process.stdout.write(`Browser diagnostics for "${testInfo.title}":\n${diagnostics.map((d) => `  ${d}`).join("\n")}\n`);
     expect(errors, "5xx responses").toEqual([]);
   });
 
