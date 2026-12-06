@@ -1,4 +1,4 @@
-/* global process, indexedDB, localStorage, sessionStorage */
+/* global process, self, indexedDB, localStorage, sessionStorage */
 // Signed-in UI gate on the deployed Vercel preview (real Firebase Auth, real
 // Firestore rules, real App Check). The app has no API routes: Firestore rules
 // are its only access boundary, so every check goes through the app's own UI.
@@ -93,6 +93,10 @@ test.describe("signed in", () => {
 
   test.beforeAll(async ({ browser }) => {
     context = await browser.newContext();
+    // Firestore enforces App Check. Headless Chromium can't pass reCAPTCHA, so CI
+    // uses a debug token registered for the web app in the Firebase console.
+    const debugToken = process.env.E2E_APPCHECK_DEBUG_TOKEN?.trim();
+    if (debugToken) await context.addInitScript((t) => { self.FIREBASE_APPCHECK_DEBUG_TOKEN = t; }, debugToken);
     page = await context.newPage();
     errors = watchServerErrors(page);
     // Printed only when a check fails. URLs drop their query strings, which can carry keys.
@@ -136,8 +140,12 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Your shared sessions" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Shared with you" })).toBeVisible();
     // Both lists must finish loading; a rules or App Check rejection shows LOAD_FAILED.
+    // Later checks rely on this one proving App Check works.
     await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.getByText(LOAD_FAILED)).toHaveCount(0);
+    await expect(
+      page.getByText(LOAD_FAILED),
+      "Firestore session lists failed to load. If diagnostics show an App Check error, set E2E_APPCHECK_DEBUG_TOKEN"
+    ).toHaveCount(0);
     const owned = page.locator('section[aria-labelledby="owned-heading"]');
     const shared = page.locator('section[aria-labelledby="shared-heading"]');
     await expect(owned.locator("li").or(owned.getByText("You haven't shared any sessions yet.")).first()).toBeVisible();

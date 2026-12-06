@@ -64,6 +64,7 @@ jobs:
           PREVIEW_URL: ${{ steps.preview.outputs.url }}
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_APPCHECK_DEBUG_TOKEN: ${{ secrets.E2E_APPCHECK_DEBUG_TOKEN }}
         run: |
           set -euo pipefail
           # Playwright is installed outside the app so the app's lockfile is untouched.
