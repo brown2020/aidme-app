@@ -48,6 +48,9 @@ async function firebaseUser(page) {
   })).catch(() => false); // navigation in progress: poll again
 }
 
+// The footer nav inside <main> has its own "Sign out"; this is the account page's button.
+const accountSignOut = (page) => page.locator("main section").getByRole("button", { name: "Sign out" });
+
 const LOAD_FAILED = "Couldn't load this transcript";
 const NO_ACCESS = "You don't have access to this transcript";
 
@@ -150,7 +153,7 @@ test.describe("signed in", () => {
     const shared = page.locator('section[aria-labelledby="shared-heading"]');
     await expect(owned.locator("li").or(owned.getByText("You haven't shared any sessions yet.")).first()).toBeVisible();
     await expect(shared.locator("li").or(shared.getByText("Nothing has been shared with you yet.")).first()).toBeVisible();
-    await expect(page.locator("main").getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(accountSignOut(page)).toBeVisible();
   });
 
   test("signed-in: home offers live sharing to this account", async () => {
@@ -183,7 +186,7 @@ test.describe("signed in", () => {
 
   test("signed-in: Sign out on /account ends the session", async () => {
     await page.goto(base + "/account");
-    await page.locator("main").getByRole("button", { name: "Sign out" }).click();
+    await accountSignOut(page).click();
     await page.waitForURL((url) => url.pathname === "/", { timeout: 30_000 });
     await expect(page.locator("header").getByRole("link", { name: "Sign in" })).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => firebaseUser(page), { timeout: 15_000, message: "Firebase user after sign-out" }).toBe(false);
